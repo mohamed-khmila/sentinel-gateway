@@ -10,3 +10,4 @@ htmlcov/
 *.db-wal
 *.db-shm
 .venv/
+*.egg-info/

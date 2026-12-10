@@ -38,20 +38,35 @@ def broker(tmp_path):
     port = free_port()
     conf = tmp_path / "m.conf"
     conf.write_text(f"listener {port} 127.0.0.1\nallow_anonymous true\n")
-    proc = subprocess.Popen(["mosquitto", "-c", str(conf)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    log = tmp_path / "mosquitto.log"
+    with log.open("w") as out:
+        proc = subprocess.Popen(["mosquitto", "-v", "-c", str(conf)], stdout=out, stderr=subprocess.STDOUT)
     deadline = time.time() + 5
-    while time.time() < deadline:
+    while True:
         try:
             socket.create_connection(("127.0.0.1", port), 0.2).close()
             break
         except OSError:
+            if time.time() > deadline or proc.poll() is not None:
+                proc.kill()
+                pytest.fail(f"mosquitto did not start:\n{log.read_text()}")
             time.sleep(0.05)
-    yield port
+    yield port, log
     proc.terminate()
     proc.wait(5)
 
 
+async def wait_for(cond, timeout: float, what: str, log: Path) -> None:
+    deadline = time.monotonic() + timeout
+    while not cond():
+        if time.monotonic() > deadline:
+            raise AssertionError(f"timed out waiting for {what}; broker log:\n{log.read_text()[-4000:]}")
+        await asyncio.sleep(0.05)
+
+
 def test_fleet_end_to_end(broker):
+    broker, log = broker
+
     async def scenario():
         cfg = Config(mqtt_host="127.0.0.1", mqtt_port=broker)
         gw = Gateway(cfg, Store(":memory:"))
@@ -61,10 +76,11 @@ def test_fleet_end_to_end(broker):
         import random
         nodes = [Node(i, args, random.Random(i)) for i in range(4)]
         tasks = [asyncio.create_task(bridge.run())]
-        await asyncio.sleep(0.5)
+        await wait_for(lambda: bridge.connected, 10, "the gateway to connect", log)
+        await asyncio.sleep(0.2)  # let the subscription settle
         tasks += [asyncio.create_task(n.run("127.0.0.1", broker)) for n in nodes]
-        await asyncio.sleep(4)
-        assert len(gw.fleet.devices) == 4
+        await wait_for(lambda: len(gw.fleet.devices) == 4 and gw.store.stats().raw_rows > 100, 15,
+                       "4 devices and 100 records", log)
         assert gw.store.stats().raw_rows > 100
         assert gw.rejected == 0
         # Staged rollout over the real broker: every node confirms.

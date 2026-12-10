@@ -36,11 +36,12 @@ def free_port() -> int:
 @pytest.fixture
 def broker(tmp_path):
     port = free_port()
-    conf = tmp_path / "m.conf"
-    conf.write_text(f"listener {port} 127.0.0.1\nallow_anonymous true\n")
+    # No config file on purpose: Ubuntu's AppArmor profile for mosquitto forbids
+    # reading files outside /etc/mosquitto, and without one mosquitto 2.x runs
+    # in "local only" mode (loopback, anonymous allowed), which is what we want.
     log = tmp_path / "mosquitto.log"
     with log.open("w") as out:
-        proc = subprocess.Popen(["mosquitto", "-v", "-c", str(conf)], stdout=out, stderr=subprocess.STDOUT)
+        proc = subprocess.Popen(["mosquitto", "-v", "-p", str(port)], stdout=out, stderr=subprocess.STDOUT)
     deadline = time.time() + 5
     while True:
         try:

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sentinel Gateway</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Sentinel Gateway</h1>
+      <p class="sub">Vibration health of the VibeSentinel fleet, live from the edge</p>
+    </div>
+    <span id="live" class="pill">connecting</span>
+  </header>
+
+  <section class="cards" id="cards"></section>
+
+  <main>
+    <section class="panel wide">
+      <h2>Machines</h2>
+      <table id="devices">
+        <thead><tr>
+          <th>Device</th><th>Health</th><th>Link</th><th>Health index (last 60 windows)</th>
+          <th class="num">Index</th><th class="num">RMS (g)</th><th class="num">Lost</th><th>Last seen</th><th>OTA</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <section class="panel">
+      <h2>Open alerts</h2>
+      <ul id="alerts" class="alerts"></ul>
+    </section>
+
+    <section class="panel">
+      <h2>Staged OTA rollout</h2>
+      <form id="rollout-form">
+        <label>Firmware URL <input name="url" value="https://firmware.example.com/vibesentinel-1.1.0.bin" required></label>
+        <label>Version <input name="version" value="1.1.0" required></label>
+        <label>Waves <input name="waves" value="0.1, 0.5, 1.0"></label>
+        <label>Max failure ratio <input name="max_failure_ratio" value="0.2"></label>
+        <button type="submit">Start rollout</button>
+        <p class="hint">Tip: a URL containing "bad" makes simulated nodes fail, so you can watch the rollout halt itself.</p>
+      </form>
+      <div id="rollouts"></div>
+    </section>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>

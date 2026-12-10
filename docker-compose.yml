@@ -1,0 +1,29 @@
+# One command demo:  docker compose up --build   then open http://localhost:8080
+services:
+  broker:
+    image: eclipse-mosquitto:2
+    volumes:
+      - ./deploy/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    ports:
+      - "1883:1883"
+
+  gateway:
+    build: .
+    depends_on: [broker]
+    environment:
+      SG_MQTT_HOST: broker
+      SG_HEARTBEAT_TIMEOUT_S: "60"
+    volumes:
+      - gateway-data:/data
+    ports:
+      - "8080:8080"
+
+  # A virtual fleet of 12 nodes, 2 of which develop a bearing fault.
+  # Remove this service when real VibeSentinel nodes point at the broker.
+  simulator:
+    build: .
+    depends_on: [broker, gateway]
+    command: ["python", "simulator/fleet_sim.py", "--host", "broker", "--nodes", "12", "--degrade", "2", "--dropouts"]
+
+volumes:
+  gateway-data:

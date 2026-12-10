@@ -1,0 +1,18 @@
+Metadata-Version: 2.4
+Name: sentinel-gateway
+Version: 1.0.0
+Summary: Edge gateway for VibeSentinel vibration-monitoring nodes: ingestion, fleet health, alerts, staged OTA rollouts, live dashboard
+License: MIT
+Requires-Python: >=3.11
+License-File: LICENSE
+Requires-Dist: aiomqtt<3,>=2.3
+Requires-Dist: fastapi>=0.110
+Requires-Dist: uvicorn[standard]>=0.29
+Requires-Dist: pydantic<3,>=2.6
+Provides-Extra: dev
+Requires-Dist: pytest>=8; extra == "dev"
+Requires-Dist: pytest-cov>=5; extra == "dev"
+Requires-Dist: httpx>=0.27; extra == "dev"
+Requires-Dist: ruff>=0.6; extra == "dev"
+Requires-Dist: mypy>=1.10; extra == "dev"
+Dynamic: license-file
